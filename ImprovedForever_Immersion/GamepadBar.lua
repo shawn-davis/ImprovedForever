@@ -2169,15 +2169,25 @@ end
 -- With our tooltip off (setting tooltipOurs, Tooltip.lua) the game's own one (bottom right) would
 -- cover the bar: it sits just above it, its right edge on the bar's, fading in. Only its own
 -- anchor, as the game sets it; one anchored to something else is left alone. The fade is an
--- animation of ours (Focus.FadeIn), never its alpha. In an instance too: its text is secret there,
--- our card can't read it and the game's one stays (#34).
+-- animation of ours (Focus.FadeIn), never its alpha. In an instance the tooltip text can be
+-- secret (#34). When the Immersion card is enabled, dock the native tooltip at the card's spot.
 hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip, parent)
     if tooltip ~= GameTooltip or parent ~= UIParent or not IF.db then return end
+    local sidebarCard
     if IN.Settings().tooltipOurs ~= false then
         local ok, inInstance = pcall(IsInInstance)
         if not (ok and inInstance) then return end
+        sidebarCard = IN.Tooltip and IN.Tooltip.card
     end
     pcall(function()
+        if sidebarCard then
+            sidebarCard:Dock(IN.QuestPeek and IN.QuestPeek.cards or {})
+            local fresh = not tooltip:IsShown()
+            tooltip:ClearAllPoints()
+            tooltip:SetPoint("TOPLEFT", sidebarCard.panel, "TOPLEFT")
+            if fresh then IF.Focus.FadeIn(tooltip, 0.2) end
+            return
+        end
         local _, _, r, t = GB.Rect()
         if not r then return end
         local k = UIParent:GetEffectiveScale()
